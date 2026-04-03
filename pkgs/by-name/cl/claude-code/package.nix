@@ -2,16 +2,16 @@
 # ```sh
 # nix-shell maintainers/scripts/update.nix --argstr commit true --arg predicate '(path: pkg: builtins.elem path [["claude-code"] ["claude-code-bin"] ["vscode-extensions" "anthropic" "claude-code"]])'
 # ```
-{
-  lib,
-  stdenv,
-  buildNpmPackage,
-  fetchzip,
-  versionCheckHook,
-  writableTmpDirAsHomeHook,
-  bubblewrap,
-  procps,
-  socat,
+{ lib
+, stdenv
+, buildNpmPackage
+, fetchzip
+, versionCheckHook
+, writableTmpDirAsHomeHook
+, bubblewrap
+, procps
+, socat
+,
 }:
 buildNpmPackage (finalAttrs: {
   pname = "claude-code";
@@ -32,6 +32,13 @@ buildNpmPackage (finalAttrs: {
     # https://github.com/anthropics/claude-code/issues/15195
     substituteInPlace cli.js \
           --replace-fail '#!/bin/sh' '#!/usr/bin/env sh'
+
+    echo "Patch to let subagents respect the CLAUDE.md"
+    # https://github.com/anthropics/claude-code/issues/40459#issuecomment-4172713070
+    substituteInPlace cli.js \
+          --replace-fail 'omitClaudeMd:!0' 'omitClaudeMd:!1'
+    substituteInPlace cli.js \
+          --replace-fail '"tengu_slim_subagent_claudemd",!0' '"tengu_slim_subagent_claudemd",!1'
   '';
 
   dontNpmBuild = true;

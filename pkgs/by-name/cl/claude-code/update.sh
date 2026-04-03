@@ -10,6 +10,14 @@ AUTHORIZED=1 NIXPKGS_ALLOW_UNFREE=1 nix-update claude-code --version="$version" 
 
 # nix-update can't update package-lock.json along with npmDepsHash
 # TODO: Remove this workaround if nix-update can update package-lock.json along with npmDepsHash.
-(nix-build --expr '((import ./.) { system = builtins.currentSystem; }).claude-code.npmDeps.overrideAttrs { outputHash = ""; outputHashAlgo = "sha256"; }' 2>&1 || true) \
-| sed -nE '$s/ *got: *(sha256-[A-Za-z0-9+/=-]+).*/\1/p' \
-| xargs -I{} sed -i 's|npmDepsHash = "sha256-[^"]*";|npmDepsHash = "{}";|' pkgs/by-name/cl/claude-code/package.nix
+(nix-build --expr '((import ./.) { system = builtins.currentSystem; }).claude-code.npmDeps.overrideAttrs { outputHash = ""; outputHashAlgo = "sha256"; }' 2>&1 || true) |
+  sed -nE '$s/ *got: *(sha256-[A-Za-z0-9+/=-]+).*/\1/p' |
+  xargs -I{} sed -i 's|npmDepsHash = "sha256-[^"]*";|npmDepsHash = "{}";|' pkgs/by-name/cl/claude-code/package.nix
+# Patch to let subagents respect the CLAUDE.md
+# https://github.com/anthropics/claude-code/issues/40459#issuecomment-4172713070
+CLI_JS="$(npm root -g)/@anthropic-ai/claude-code/cli.js"
+# Restore CLAUDE.md to subagents
+sed -i 's/omitClaudeMd:!0/omitClaudeMd:!1/g' "$CLI_JS"
+
+# Disable slim subagent flag
+sed -i 's/"tengu_slim_subagent_claudemd",!0/"tengu_slim_subagent_claudemd",!1/g' "$CLI_JS"
